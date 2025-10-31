@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tts_webui_extension.cosyvoice"
+version = "0.1.7"
+description = "CosyVoice: A TTS solution for fluent and natural speech synthesis."
+authors = [
+    {name = "rsxdalv"}
+]
+requires-python = ">=3.7"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "gradio",
+    "cosyvoice @ git+https://github.com/rsxdalv/CosyVoice@main",
+    "modelscope>=1.25.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/rsxdalv/tts_webui_extension.cosyvoice"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+# This will find all namespace packages automatically
+namespaces = true
