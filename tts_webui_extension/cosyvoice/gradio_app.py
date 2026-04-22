@@ -421,25 +421,26 @@ def ui_core():
         with gr.Tab("Install Dependencies"):
             gr.Markdown("## Install Dependencies")
             with gr.Row():
-                conda_cmd_input = gr.Textbox(
-                    value="conda install -c conda-forge pynini==2.1.6",
-                    label="Conda Install Command",
-                    lines=1,
-                )
-                run_conda_btn = gr.Button("Run Conda Install", variant="primary")
-                conda_output = gr.Textbox(label="Conda Output", interactive=False)
-                run_conda_btn.click(
-                    fn=run_conda_install, inputs=conda_cmd_input, outputs=conda_output
-                )
-            with gr.Row():
-                pip_cmd_input = gr.Textbox(
-                    value="pip install WeTextProcessing", label="Pip Install Command", lines=1
-                )
-                run_pip_btn = gr.Button("Run Pip Install", variant="primary")
-                pip_output = gr.Textbox(label="Pip Output", interactive=False)
-                run_pip_btn.click(
-                    fn=run_pip_install, inputs=pip_cmd_input, outputs=pip_output
-                )
+                with gr.Column():
+                    conda_cmd_input = gr.Textbox(
+                        value="conda install -c conda-forge pynini==2.1.6",
+                        label="Conda Install Command",
+                        lines=1,
+                    )
+                    run_conda_btn = gr.Button("Run Conda Install", variant="primary")
+                    conda_output = gr.Textbox(label="Conda Output", interactive=False)
+                    run_conda_btn.click(
+                        fn=run_conda_install, inputs=conda_cmd_input, outputs=conda_output
+                    )
+                with gr.Column():
+                    pip_cmd_input = gr.Textbox(
+                        value="pip install WeTextProcessing", label="Pip Install Command", lines=1
+                    )
+                    run_pip_btn = gr.Button("Run Pip Install", variant="primary")
+                    pip_output = gr.Textbox(label="Pip Output", interactive=False)
+                    run_pip_btn.click(
+                        fn=run_pip_install, inputs=pip_cmd_input, outputs=pip_output
+                    )
 
 
 def ui_app():
