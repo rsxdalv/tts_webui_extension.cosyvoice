@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tts_webui_extension.cosyvoice"
-version = "0.1.8"
+version = "0.1.9"
 description = "CosyVoice: A TTS solution for fluent and natural speech synthesis."
 authors = [
     {name = "rsxdalv"}
@@ -19,7 +19,8 @@ dependencies = [
     "gradio",
     "cosyvoice @ git+https://github.com/rsxdalv/CosyVoice@main",
     "modelscope>=1.25.0",
-    "WeTextProcessing",
+    # "WeTextProcessing",
+    # "pynini" # if there was a wheel source
 ]
 
 [project.urls]
