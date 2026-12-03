@@ -1,7 +1,9 @@
 import os
+import shutil
+import subprocess
+import sys
 
 import gradio as gr
-import subprocess
 
 # Global model cache
 cosyvoice_model = None
@@ -336,9 +338,17 @@ def download_models(selected_models):
     return "Downloaded: " + ", ".join(downloaded)
 
 
-def run_conda_install(cmd):
+def run_conda_install():
+    # Fixed command: nothing from the page may reach the subprocess.
+    conda = shutil.which("conda")
+    if conda is None:
+        return "Error: conda was not found on PATH"
     try:
-        result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+        result = subprocess.run(
+            [conda, "install", "-c", "conda-forge", "pynini==2.1.6"],
+            capture_output=True,
+            text=True,
+        )
         output = (
             "Conda Install Output:\n" + result.stdout + "\nErrors:\n" + result.stderr
         )
@@ -347,9 +357,14 @@ def run_conda_install(cmd):
     return output
 
 
-def run_pip_install(cmd):
+def run_pip_install():
+    # Fixed command: nothing from the page may reach the subprocess.
     try:
-        result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+        result = subprocess.run(
+            [sys.executable, "-m", "pip", "install", "WeTextProcessing"],
+            capture_output=True,
+            text=True,
+        )
         output = "Pip Install Output:\n" + result.stdout + "\nErrors:\n" + result.stderr
     except Exception as e:
         output = f"Error: {e}"
@@ -422,25 +437,15 @@ def ui_core():
             gr.Markdown("## Install Dependencies")
             with gr.Row():
                 with gr.Column():
-                    conda_cmd_input = gr.Textbox(
-                        value="conda install -c conda-forge pynini==2.1.6",
-                        label="Conda Install Command",
-                        lines=1,
-                    )
+                    gr.Markdown("`conda install -c conda-forge pynini==2.1.6`")
                     run_conda_btn = gr.Button("Run Conda Install", variant="primary")
                     conda_output = gr.Textbox(label="Conda Output", interactive=False)
-                    run_conda_btn.click(
-                        fn=run_conda_install, inputs=conda_cmd_input, outputs=conda_output
-                    )
+                    run_conda_btn.click(fn=run_conda_install, outputs=conda_output)
                 with gr.Column():
-                    pip_cmd_input = gr.Textbox(
-                        value="pip install WeTextProcessing", label="Pip Install Command", lines=1
-                    )
+                    gr.Markdown("`python -m pip install WeTextProcessing`")
                     run_pip_btn = gr.Button("Run Pip Install", variant="primary")
                     pip_output = gr.Textbox(label="Pip Output", interactive=False)
-                    run_pip_btn.click(
-                        fn=run_pip_install, inputs=pip_cmd_input, outputs=pip_output
-                    )
+                    run_pip_btn.click(fn=run_pip_install, outputs=pip_output)
 
 
 def ui_app():
