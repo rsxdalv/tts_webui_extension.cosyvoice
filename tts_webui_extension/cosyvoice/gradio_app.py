@@ -9,6 +9,13 @@ import gradio as gr
 cosyvoice_model = None
 
 
+def _missing_model_files(model_path, model_name):
+    """Return required files absent from model_path (all if the folder is absent)."""
+    config = "cosyvoice2.yaml" if "CosyVoice2" in model_name else "cosyvoice.yaml"
+    required = [config, "llm.pt", "flow.pt", "hift.pt"]
+    return [f for f in required if not os.path.isfile(os.path.join(model_path, f))]
+
+
 def get_cosyvoice_model(
     model_name="CosyVoice2-0.5B", load_jit=False, load_trt=False, fp16=False
 ):
@@ -20,11 +27,20 @@ def get_cosyvoice_model(
         os.makedirs(models_dir, exist_ok=True)
         model_path = os.path.join(models_dir, model_name)
 
-        if not os.path.exists(model_path):
-            gr.Info(f"Downloading {model_name} model...")
+        missing = _missing_model_files(model_path, model_name)
+        if missing:
+            gr.Info(
+                f"Downloading {model_name} model (missing: {', '.join(missing)})..."
+            )
             from modelscope import snapshot_download
 
+            # snapshot_download skips complete files and resumes partial ones
             snapshot_download(f"iic/{model_name}", local_dir=model_path)
+            missing = _missing_model_files(model_path, model_name)
+            if missing:
+                raise RuntimeError(
+                    f"{model_name} download is incomplete, missing: {', '.join(missing)}"
+                )
 
         gr.Info(f"Loading {model_name} model...")
         cosyvoice_model = CosyVoice2(
