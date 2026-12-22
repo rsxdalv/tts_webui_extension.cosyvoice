@@ -42,6 +42,13 @@ def get_cosyvoice_model(
                     f"{model_name} download is incomplete, missing: {', '.join(missing)}"
                 )
 
+        # The CosyVoice library reads cosyvoice.yaml for both model generations,
+        # but the CosyVoice2 model repo only ships cosyvoice2.yaml.
+        yaml2 = os.path.join(model_path, "cosyvoice2.yaml")
+        yaml1 = os.path.join(model_path, "cosyvoice.yaml")
+        if os.path.isfile(yaml2) and not os.path.isfile(yaml1):
+            shutil.copyfile(yaml2, yaml1)
+
         gr.Info(f"Loading {model_name} model...")
         cosyvoice_model = CosyVoice2(
             model_path, load_jit=load_jit, load_trt=load_trt, fp16=fp16
