@@ -51,15 +51,6 @@ def get_cosyvoice_model(
     return cosyvoice_model
 
 
-def load_prompt_audio(prompt_audio):
-    # Deduplicate audio loading logic
-    from cosyvoice.utils.file_utils import load_wav  # Ensure proper import
-
-    return (
-        load_wav(prompt_audio, 16000) if isinstance(prompt_audio, str) else prompt_audio
-    )
-
-
 def process_results(generation_results, sample_rate):
     # Deduplicate result iteration logic
     if not generation_results:
@@ -79,9 +70,8 @@ def inference_zero_shot(
     prompt_audio, prompt_text, gen_text, stream=False, model_name="CosyVoice2-0.5B"
 ):
     model = get_cosyvoice_model(model_name)
-    prompt_speech = load_prompt_audio(prompt_audio)
     generation_results = list(
-        model.inference_zero_shot(gen_text, prompt_text, prompt_speech, stream=stream)
+        model.inference_zero_shot(gen_text, prompt_text, prompt_audio, stream=stream)
     )
     return process_results(generation_results, model.sample_rate)
 
@@ -95,9 +85,8 @@ def inference_instruct(
     model_name="CosyVoice2-0.5B",
 ):
     model = get_cosyvoice_model(model_name)
-    prompt_speech = load_prompt_audio(prompt_audio)
     generation_results = list(
-        model.inference_instruct2(gen_text, instruct_text, prompt_speech, stream=stream)
+        model.inference_instruct2(gen_text, instruct_text, prompt_audio, stream=stream)
     )
     return process_results(generation_results, model.sample_rate)
 
@@ -106,9 +95,8 @@ def inference_cross_lingual(
     prompt_audio, prompt_text, gen_text, stream=False, model_name="CosyVoice2-0.5B"
 ):
     model = get_cosyvoice_model(model_name)
-    prompt_speech = load_prompt_audio(prompt_audio)
     generation_results = list(
-        model.inference_cross_lingual(gen_text, prompt_speech, stream=stream)
+        model.inference_cross_lingual(gen_text, prompt_audio, stream=stream)
     )
     return process_results(generation_results, model.sample_rate)
 
@@ -122,7 +110,6 @@ def inference_text_generator(
     chunk_size=100,
 ):
     model = get_cosyvoice_model(model_name)
-    prompt_speech = load_prompt_audio(prompt_audio)
 
     def text_generator():
         words = gen_text.split()
@@ -133,7 +120,7 @@ def inference_text_generator(
 
     generation_results = list(
         model.inference_zero_shot(
-            text_generator(), prompt_text, prompt_speech, stream=stream
+            text_generator(), prompt_text, prompt_audio, stream=stream
         )
     )
     return process_results(generation_results, model.sample_rate)
