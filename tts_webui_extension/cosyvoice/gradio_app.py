@@ -42,13 +42,6 @@ def get_cosyvoice_model(
                     f"{model_name} download is incomplete, missing: {', '.join(missing)}"
                 )
 
-        # The CosyVoice library reads cosyvoice.yaml for both model generations,
-        # but the CosyVoice2 model repo only ships cosyvoice2.yaml.
-        yaml2 = os.path.join(model_path, "cosyvoice2.yaml")
-        yaml1 = os.path.join(model_path, "cosyvoice.yaml")
-        if os.path.isfile(yaml2) and not os.path.isfile(yaml1):
-            shutil.copyfile(yaml2, yaml1)
-
         gr.Info(f"Loading {model_name} model...")
         cosyvoice_model = CosyVoice2(
             model_path, load_jit=load_jit, load_trt=load_trt, fp16=fp16
@@ -56,15 +49,6 @@ def get_cosyvoice_model(
         gr.Info(f"Model {model_name} loaded successfully")
 
     return cosyvoice_model
-
-
-def load_prompt_audio(prompt_audio):
-    # Deduplicate audio loading logic
-    from cosyvoice.utils.file_utils import load_wav  # Ensure proper import
-
-    return (
-        load_wav(prompt_audio, 16000) if isinstance(prompt_audio, str) else prompt_audio
-    )
 
 
 def process_results(generation_results, sample_rate):
@@ -86,9 +70,8 @@ def inference_zero_shot(
     prompt_audio, prompt_text, gen_text, stream=False, model_name="CosyVoice2-0.5B"
 ):
     model = get_cosyvoice_model(model_name)
-    prompt_speech = load_prompt_audio(prompt_audio)
     generation_results = list(
-        model.inference_zero_shot(gen_text, prompt_text, prompt_speech, stream=stream)
+        model.inference_zero_shot(gen_text, prompt_text, prompt_audio, stream=stream)
     )
     return process_results(generation_results, model.sample_rate)
 
@@ -102,9 +85,8 @@ def inference_instruct(
     model_name="CosyVoice2-0.5B",
 ):
     model = get_cosyvoice_model(model_name)
-    prompt_speech = load_prompt_audio(prompt_audio)
     generation_results = list(
-        model.inference_instruct2(gen_text, instruct_text, prompt_speech, stream=stream)
+        model.inference_instruct2(gen_text, instruct_text, prompt_audio, stream=stream)
     )
     return process_results(generation_results, model.sample_rate)
 
@@ -113,9 +95,8 @@ def inference_cross_lingual(
     prompt_audio, prompt_text, gen_text, stream=False, model_name="CosyVoice2-0.5B"
 ):
     model = get_cosyvoice_model(model_name)
-    prompt_speech = load_prompt_audio(prompt_audio)
     generation_results = list(
-        model.inference_cross_lingual(gen_text, prompt_speech, stream=stream)
+        model.inference_cross_lingual(gen_text, prompt_audio, stream=stream)
     )
     return process_results(generation_results, model.sample_rate)
 
@@ -129,7 +110,6 @@ def inference_text_generator(
     chunk_size=100,
 ):
     model = get_cosyvoice_model(model_name)
-    prompt_speech = load_prompt_audio(prompt_audio)
 
     def text_generator():
         words = gen_text.split()
@@ -140,7 +120,7 @@ def inference_text_generator(
 
     generation_results = list(
         model.inference_zero_shot(
-            text_generator(), prompt_text, prompt_speech, stream=stream
+            text_generator(), prompt_text, prompt_audio, stream=stream
         )
     )
     return process_results(generation_results, model.sample_rate)
