@@ -7,22 +7,30 @@ import gradio as gr
 
 # Global model cache
 cosyvoice_model = None
+cosyvoice_model_name = None
 
 
 def _missing_model_files(model_path, model_name):
     """Return required files absent from model_path (all if the folder is absent)."""
-    config = "cosyvoice2.yaml" if "CosyVoice2" in model_name else "cosyvoice.yaml"
-    required = [config, "llm.pt", "flow.pt", "hift.pt"]
+    required = ["llm.pt", "flow.pt", "hift.pt", "campplus.onnx"]
+    if "CosyVoice2" in model_name:
+        required += [
+            "cosyvoice2.yaml",
+            "speech_tokenizer_v2.onnx",
+            "CosyVoice-BlankEN/model.safetensors",
+        ]
+    else:
+        required += ["cosyvoice.yaml", "speech_tokenizer_v1.onnx"]
     return [f for f in required if not os.path.isfile(os.path.join(model_path, f))]
 
 
 def get_cosyvoice_model(
     model_name="CosyVoice2-0.5B", load_jit=False, load_trt=False, fp16=False
 ):
-    global cosyvoice_model
-    from cosyvoice.cli.cosyvoice import CosyVoice2
+    global cosyvoice_model, cosyvoice_model_name
+    from cosyvoice.cli.cosyvoice import AutoModel
 
-    if cosyvoice_model is None:
+    if cosyvoice_model is None or cosyvoice_model_name != model_name:
         models_dir = "data/models/cosyvoice"
         os.makedirs(models_dir, exist_ok=True)
         model_path = os.path.join(models_dir, model_name)
@@ -43,9 +51,17 @@ def get_cosyvoice_model(
                 )
 
         gr.Info(f"Loading {model_name} model...")
-        cosyvoice_model = CosyVoice2(
-            model_path, load_jit=load_jit, load_trt=load_trt, fp16=fp16
+        # Matcha caches the mel filter and window by device only, and the two model
+        # families use different sizes, so a model switch has to drop them
+        from matcha.utils import audio as matcha_audio
+
+        matcha_audio.mel_basis.clear()
+        matcha_audio.hann_window.clear()
+        # AutoModel picks CosyVoice or CosyVoice2 from the config file
+        cosyvoice_model = AutoModel(
+            model_dir=model_path, load_jit=load_jit, load_trt=load_trt, fp16=fp16
         )
+        cosyvoice_model_name = model_name
         gr.Info(f"Model {model_name} loaded successfully")
 
     return cosyvoice_model
@@ -85,6 +101,9 @@ def inference_instruct(
     model_name="CosyVoice2-0.5B",
 ):
     model = get_cosyvoice_model(model_name)
+    # CosyVoice2 reads the instruction aloud unless it ends with this marker
+    if not instruct_text.endswith("<|endofprompt|>"):
+        instruct_text += "<|endofprompt|>"
     generation_results = list(
         model.inference_instruct2(gen_text, instruct_text, prompt_audio, stream=stream)
     )
@@ -116,7 +135,8 @@ def inference_text_generator(
         for i in range(0, len(words), chunk_size):
             chunk = " ".join(words[i : i + chunk_size])
             if chunk:
-                yield chunk
+                # keep the space between chunks, or the words at the seam run together
+                yield chunk if i == 0 else " " + chunk
 
     generation_results = list(
         model.inference_zero_shot(
